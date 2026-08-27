@@ -41,6 +41,20 @@ services:
       - PIPELINE_STORE_PASSWORD
       - PIPELINE_PUBLISH_INVALID
       - PIPELINE_EXPORT_BASE_URI
+      - CATALOG_GRAPH
+      - CATALOG_SPARQL_ENDPOINT
+      - CATALOG_PUBLISH_PAGES
+      - DEFINITION_INCLUDE_CATALOG
+
+      - GITHUB_TOKEN
+      - GITHUB_API_URL
+      - GITHUB_PROCESSOR_TOPIC
+      - PROCESSOR_TTL_EXCLUDED_DIRS
+      - COMPONENT_FETCH_WORKERS
+
+      - RDFC_NODE_RUNNER_IMPORT
+      - RDFC_PY_RUNNER_IMPORT
+      - RDFC_JVM_RUNNER_IMPORT
 
       - APPS_MANIFEST
       - AUTO_CREATE_TENANTS
@@ -169,13 +183,19 @@ services:
 
   triplestore:
     image: stain/jena-fuseki:5.1.0
-    command: ["/jena-fuseki/fuseki-server", "--conf=/staging/fuseki-config.ttl"]
+    command: ["/staging/entrypoint.sh"]
     environment:
       - ADMIN_PASSWORD=admin
       - JVM_ARGS=-Xmx512m
+      - ALERT_GRAPH
     volumes:
       - "./docker-compose/triplestore/fuseki-config.ttl:/staging/fuseki-config.ttl:ro"
+      - "./docker-compose/triplestore/entrypoint.sh:/staging/entrypoint.sh:ro"
       - "./client-collection-module/api/apps/dishacled/shacl/catalog/alerts.ttl:/staging/alerts.ttl:ro"
+      # Pipelines live only in this store, so it survives the container.
+      # `/fuseki` is the image's own volume: mounting the databases directory
+      # alone gives a root-owned mount Fuseki cannot write to.
+      - "triplestore:/fuseki"
     networks:
       elody:
         aliases:
@@ -187,6 +207,10 @@ services:
       - "traefik.http.services.${TRAEFIK_PROJECT_NAMESPACE}-triplestore.loadbalancer.server.port=3030"
     profiles:
       - backend
+
+
+volumes:
+  triplestore:
 
 
 networks:

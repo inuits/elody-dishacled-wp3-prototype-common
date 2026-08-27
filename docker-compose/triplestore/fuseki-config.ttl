@@ -1,5 +1,6 @@
 @prefix fuseki: <http://jena.apache.org/fuseki#> .
 @prefix ja:     <http://jena.hpl.hp.com/2005/11/Assembler#> .
+@prefix tdb2:   <http://jena.apache.org/2016/tdb#> .
 @prefix :       <#> .
 
 # One store, two services over the same dataset.
@@ -30,11 +31,17 @@
     fuseki:endpoint [ fuseki:operation fuseki:gsp-rw ; fuseki:name "data" ] ;
     fuseki:dataset  :dataset .
 
-# In memory on purpose: this is a local fixture of the shared store, so it is
-# reseeded from the files below on every start. Published pipeline definitions
-# do not survive a restart -- saving the pipeline again republishes it.
-:dataset a ja:MemoryDataset ;
-    ja:namedGraph [
-        ja:graphName "http://mu.semte.ch/graphs/errors" ;
-        ja:data      "/staging/alerts.ttl" ;
-    ] .
+# On disk, in the `triplestore` volume. It used to be a MemoryDataset reseeded
+# on every start, which was right while the store was a mirror of Mongo: losing
+# it cost nothing, because saving the pipeline again republished it. Pipelines
+# now live *only* here (see `docs/pipeline-storage.md`), so a restart of this
+# container was losing every pipeline in the client -- the local stand-in was
+# the one thing that made the store less reliable than the database it replaced.
+#
+# The alert fixture keeps the old behaviour: `docker-compose/triplestore/
+# entrypoint.sh` PUTs `alerts.ttl` over the errors graph once the server is up,
+# so that graph is still reseeded on every start (it is a fixture, written by
+# the pipeline rather than by us) while everything else survives. A whole-graph
+# PUT is a replace, so a restart cannot accumulate copies of it.
+:dataset a tdb2:DatasetTDB2 ;
+    tdb2:location "/fuseki/databases/store" .
