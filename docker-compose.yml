@@ -142,7 +142,6 @@ services:
       - STATIC_JWT
 
       - IGNORE_PERMISSIONS
-      - APPLICATION_TITLE=DAMS
 
       # Dashboard variables
       - VUE_APP_AUTH=false
